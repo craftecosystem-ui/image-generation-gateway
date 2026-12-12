@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/AWS-API_Gateway_+_Lambda-1E1B2E?style=for-the-badge&labelColor=762CB1" alt="AWS: API Gateway and Lambda">
   <img src="https://img.shields.io/badge/Code-Python_3.13-1E1B2E?style=for-the-badge&labelColor=762CB1" alt="Code: Python 3.13">
   <img src="https://img.shields.io/badge/Region-ap--south--1-1E1B2E?style=for-the-badge&labelColor=762CB1" alt="Region: ap-south-1, Mumbai">
-  <a href="https://github.com/cxacraftecosystem-ui/image-generation-gateway/actions/workflows/readme-check.yml"><img src="https://github.com/cxacraftecosystem-ui/image-generation-gateway/actions/workflows/readme-check.yml/badge.svg?branch=main" alt="README check status"></a>
+  <a href="https://github.com/craftecosystem-ui/image-generation-gateway/actions/workflows/readme-check.yml"><img src="https://github.com/craftecosystem-ui/image-generation-gateway/actions/workflows/readme-check.yml/badge.svg?branch=main" alt="README check status"></a>
 </p>
 
 **Indian Painting Gateway** is an HTTP API that paints a prompt in the **Kangra** or **Mughal** miniature
