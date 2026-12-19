@@ -64,6 +64,12 @@ What each run does is drawn in [OPERATIONS.md](OPERATIONS.md#deploying-a-change)
 When `styles.json` or the fal key changes, also update the local `.env` and the GitHub secrets
 (`gh secret set STYLES_JSON < gateway/styles.json`, `gh secret set FAL_KEY`).
 
+### API Gateway logs role
+
+The stage's access log needs the account's API Gateway CloudWatch Logs role, set once per account and region:
+create an IAM role with the managed policy `AmazonAPIGatewayPushToCloudWatchLogs` (trusted by
+`apigateway.amazonaws.com`) and run `aws apigateway update-account --region ap-south-1 --patch-operations op=replace,path=/cloudwatchRoleArn,value=<role arn>`.
+
 ## What is in the repository
 
 | Path | What it holds |

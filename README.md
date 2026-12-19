@@ -102,7 +102,8 @@ flowchart LR
 
 ## <img src="docs/readme-kit/assets/icons/code.svg" width="32" align="top" alt="">&nbsp; Use the API
 
-The API is open: no key, and calls from any origin are allowed. Its base URL:
+The API is open by default: no key, and calls from any origin are allowed, within 20 requests a second. If the
+owner deploys it with an API key, send it as the `x-api-key` header ([details](docs/API.md#calling-from-a-web-page)). Its base URL:
 
 ```text
 https://n5pz0b1to2.execute-api.ap-south-1.amazonaws.com/v1

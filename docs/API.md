@@ -190,8 +190,11 @@ fal's safety checker is on, so an image it flags may come back blank.
   raises itself, so a page always sees the real status and message. The preflight allows `Content-Type` with
   `GET`, `POST` and `OPTIONS`, and browsers may keep it for two hours.
 - **The image link.** `X-Image-Url` is exposed to scripts, so a page can read it as well as the image.
-- **Polling.** There is no request-rate limit, so a page can poll as often as it likes; every few seconds is
-  plenty.
+- **Polling.** The stage allows 20 requests a second with bursts of 40, polls included, and answers `429` above
+  that; every few seconds is plenty.
+- **The key.** The API is open by default. When the owner deploys it with an API key, every call must send
+  `x-api-key: <key>` or API Gateway answers `403` with `{"message": "Forbidden"}`; the owner gives the key to
+  students.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="readme-kit/assets/footer-dark.svg">

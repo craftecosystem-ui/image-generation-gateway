@@ -5,9 +5,13 @@ Package the Lambda and create or update the gateway stack, then print the API UR
 .EXAMPLE
 ./deploy.ps1
 ./deploy.ps1 -ImagesPerDay 600
+./deploy.ps1 -RequireApiKey
+./deploy.ps1 -NoAccessLogs
 #>
 param(
-    [int]$ImagesPerDay = 1000
+    [int]$ImagesPerDay = 1000,
+    [switch]$RequireApiKey,
+    [switch]$NoAccessLogs
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\stack.ps1"
@@ -61,7 +65,7 @@ Invoke-Aws cloudformation deploy `
     --capabilities CAPABILITY_IAM `
     --no-fail-on-empty-changeset `
     --tags project=$StackName `
-    --parameter-overrides "CodeBucket=$bucket" "CodeKey=$codeKey" "ImagesPerDay=$ImagesPerDay"
+    --parameter-overrides "CodeBucket=$bucket" "CodeKey=$codeKey" "ImagesPerDay=$ImagesPerDay" "RequireApiKey=$(([string]$RequireApiKey.IsPresent).ToLower())" "EnableAccessLogs=$(([string](-not $NoAccessLogs.IsPresent)).ToLower())"
 
 # CloudFormation only deploys the API stage when the stack is first created; this
 # publishes later changes to routes and error responses too.
