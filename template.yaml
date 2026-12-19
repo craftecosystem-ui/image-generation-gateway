@@ -21,6 +21,39 @@ Parameters:
   StageName:
     Type: String
     Default: v1
+  RequireApiKey:
+    Type: String
+    Default: "false"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: Set to true to make both routes need an x-api-key header from the stack's usage plan.
+  RequestsPerSecond:
+    Type: Number
+    Default: 20
+    MinValue: 1
+    Description: Steady request rate the stage allows, polls included.
+  RequestBurst:
+    Type: Number
+    Default: 40
+    MinValue: 1
+  FunctionConcurrency:
+    Type: Number
+    Default: 100
+    MinValue: 1
+    Description: Most copies of the Lambda that run at once, so a flood cannot take the account's quota.
+  EnableAccessLogs:
+    Type: String
+    Default: "true"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: The stack sets the account's API Gateway CloudWatch Logs role, an account-wide setting; use false to leave it alone.
+
+Conditions:
+  KeyRequired: !Equals [!Ref RequireApiKey, "true"]
+  KeyOff: !Not [!Condition KeyRequired]
+  LogAccess: !Equals [!Ref EnableAccessLogs, "true"]
 
 Resources:
   UsageTable:
@@ -87,6 +120,7 @@ Resources:
       MemorySize: 256
       # API Gateway gives up after 29 seconds.
       Timeout: 28
+      ReservedConcurrentExecutions: !Ref FunctionConcurrency
       Environment:
         Variables:
           FAL_KEY_SECRET_ID: !Ref FalKeySecretName
@@ -134,7 +168,7 @@ Resources:
       ResourceId: !GetAtt Api.RootResourceId
       HttpMethod: POST
       AuthorizationType: NONE
-      ApiKeyRequired: false
+      ApiKeyRequired: !Ref RequireApiKey
       Integration:
         Type: AWS_PROXY
         IntegrationHttpMethod: POST
@@ -147,7 +181,7 @@ Resources:
       ResourceId: !Ref CallIdResource
       HttpMethod: GET
       AuthorizationType: NONE
-      ApiKeyRequired: false
+      ApiKeyRequired: !Ref RequireApiKey
       RequestParameters:
         method.request.path.call_id: true
       Integration:
@@ -174,7 +208,7 @@ Resources:
           - StatusCode: "200"
             ResponseParameters:
               method.response.header.Access-Control-Allow-Origin: "'*'"
-              method.response.header.Access-Control-Allow-Headers: "'Content-Type'"
+              method.response.header.Access-Control-Allow-Headers: "'Content-Type,x-api-key'"
               method.response.header.Access-Control-Allow-Methods: "'GET,POST,OPTIONS'"
               method.response.header.Access-Control-Max-Age: "'7200'"
       MethodResponses:
@@ -202,7 +236,7 @@ Resources:
           - StatusCode: "200"
             ResponseParameters:
               method.response.header.Access-Control-Allow-Origin: "'*'"
-              method.response.header.Access-Control-Allow-Headers: "'Content-Type'"
+              method.response.header.Access-Control-Allow-Headers: "'Content-Type,x-api-key'"
               method.response.header.Access-Control-Allow-Methods: "'GET,POST,OPTIONS'"
               method.response.header.Access-Control-Max-Age: "'7200'"
       MethodResponses:
@@ -222,7 +256,7 @@ Resources:
       ResponseType: DEFAULT_4XX
       ResponseParameters:
         gatewayresponse.header.Access-Control-Allow-Origin: "'*'"
-        gatewayresponse.header.Access-Control-Allow-Headers: "'Content-Type'"
+        gatewayresponse.header.Access-Control-Allow-Headers: "'Content-Type,x-api-key'"
 
   ServerErrors:
     Type: AWS::ApiGateway::GatewayResponse
@@ -231,10 +265,11 @@ Resources:
       ResponseType: DEFAULT_5XX
       ResponseParameters:
         gatewayresponse.header.Access-Control-Allow-Origin: "'*'"
-        gatewayresponse.header.Access-Control-Allow-Headers: "'Content-Type'"
+        gatewayresponse.header.Access-Control-Allow-Headers: "'Content-Type,x-api-key'"
 
-  Deployment:
+  OpenDeployment:
     Type: AWS::ApiGateway::Deployment
+    Condition: KeyOff
     DependsOn:
       - StartMethod
       - ResultMethod
@@ -245,12 +280,94 @@ Resources:
     Properties:
       RestApiId: !Ref Api
 
+  KeyedDeployment:
+    Type: AWS::ApiGateway::Deployment
+    Condition: KeyRequired
+    DependsOn:
+      - StartMethod
+      - ResultMethod
+      - StartPreflight
+      - ResultPreflight
+      - ClientErrors
+      - ServerErrors
+    Properties:
+      RestApiId: !Ref Api
+
+  ApiLogsRole:
+    Type: AWS::IAM::Role
+    Condition: LogAccess
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: apigateway.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonAPIGatewayPushToCloudWatchLogs
+
+  ApiAccount:
+    Type: AWS::ApiGateway::Account
+    Condition: LogAccess
+    DependsOn: Api
+    Properties:
+      CloudWatchRoleArn: !GetAtt ApiLogsRole.Arn
+
+  AccessLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: LogAccess
+    DependsOn: ApiAccount
+    Properties:
+      LogGroupName: /aws/apigateway/indian-painting-gateway
+      RetentionInDays: 30
+
   Stage:
     Type: AWS::ApiGateway::Stage
     Properties:
       RestApiId: !Ref Api
-      DeploymentId: !Ref Deployment
+      DeploymentId: !If [KeyRequired, !Ref KeyedDeployment, !Ref OpenDeployment]
       StageName: !Ref StageName
+      MethodSettings:
+        - ResourcePath: "/*"
+          HttpMethod: "*"
+          ThrottlingRateLimit: !Ref RequestsPerSecond
+          ThrottlingBurstLimit: !Ref RequestBurst
+      AccessLogSetting: !If
+        - LogAccess
+        - DestinationArn: !GetAtt AccessLogGroup.Arn
+          Format: '{"requestTime":"$context.requestTime","ip":"$context.identity.sourceIp","method":"$context.httpMethod","path":"$context.resourcePath","status":"$context.status","latency":"$context.responseLatency","requestId":"$context.requestId"}'
+        - !Ref AWS::NoValue
+
+  ClientKey:
+    Type: AWS::ApiGateway::ApiKey
+    Condition: KeyRequired
+    Properties:
+      Name: indian-painting-gateway-students
+      Enabled: true
+
+  ClientPlan:
+    Type: AWS::ApiGateway::UsagePlan
+    Condition: KeyRequired
+    DependsOn: Stage
+    Properties:
+      UsagePlanName: indian-painting-gateway-students
+      ApiStages:
+        - ApiId: !Ref Api
+          Stage: !Ref StageName
+      Throttle:
+        RateLimit: !Ref RequestsPerSecond
+        BurstLimit: !Ref RequestBurst
+
+  ClientPlanKey:
+    Type: AWS::ApiGateway::UsagePlanKey
+    Condition: KeyRequired
+    Properties:
+      KeyId: !Ref ClientKey
+      KeyType: API_KEY
+      UsagePlanId: !Ref ClientPlan
 
 Outputs:
   ApiUrl:
@@ -259,3 +376,6 @@ Outputs:
     Value: !Ref Api
   StageName:
     Value: !Ref StageName
+  ApiKeyId:
+    Condition: KeyRequired
+    Value: !Ref ClientKey

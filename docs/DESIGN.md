@@ -49,7 +49,8 @@ So the phrase is what switches each LoRA on, and the API adds it when a prompt l
 The API serves one trusted student, and the Modal app it replaces was open too (the owner's decision,
 20 November 2026). Anyone who finds the URL can use it, so the daily image limit in DynamoDB is what caps
 spending. API Gateway quotas would count requests, every poll included, not images, which is why the limit
-lives in the Lambda. There is no request-rate limit, so a page can poll as often as it likes.
+lives in the Lambda. The stage limits requests to 20 a second with bursts of 40, and the Lambda to 100 copies at once, so a flood of
+polls cannot take the account's quota. An API key can be required (`./deploy.ps1 -RequireApiKey true`).
 
 ## Smaller choices
 

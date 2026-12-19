@@ -5,9 +5,14 @@ Package the Lambda and create or update the gateway stack, then print the API UR
 .EXAMPLE
 ./deploy.ps1
 ./deploy.ps1 -ImagesPerDay 600
+./deploy.ps1 -RequireApiKey true
+./deploy.ps1 -RequireApiKey false
+./deploy.ps1 -AccessLogs false
 #>
 param(
-    [int]$ImagesPerDay = 1000
+    [int]$ImagesPerDay = 1000,
+    [ValidateSet('true', 'false')][string]$RequireApiKey,
+    [ValidateSet('true', 'false')][string]$AccessLogs
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\stack.ps1"
@@ -54,17 +59,25 @@ New-LambdaPackage $source $zip
 Invoke-Aws s3 cp $zip "s3://$bucket/$codeKey" --only-show-errors
 Remove-Item $zip
 
-Write-Host "Deploying stack $StackName"
-Invoke-Aws cloudformation deploy `
-    --stack-name $StackName `
-    --template-file (Join-Path $PSScriptRoot 'template.yaml') `
-    --capabilities CAPABILITY_IAM `
-    --no-fail-on-empty-changeset `
-    --tags project=$StackName `
-    --parameter-overrides "CodeBucket=$bucket" "CodeKey=$codeKey" "ImagesPerDay=$ImagesPerDay"
+$overrides = @("CodeBucket=$bucket", "CodeKey=$codeKey", "ImagesPerDay=$ImagesPerDay")
+if ($RequireApiKey) { $overrides += "RequireApiKey=$RequireApiKey" }
+if ($AccessLogs) { $overrides += "EnableAccessLogs=$AccessLogs" }
 
-# CloudFormation only deploys the API stage when the stack is first created; this
-# publishes later changes to routes and error responses too.
-$outputs = Get-StackOutputs
-Invoke-Aws apigateway create-deployment --rest-api-id $outputs.ApiId --stage-name $outputs.StageName --description "deploy.ps1 $codeKey" | Out-Null
+Write-Host "Deploying stack $StackName"
+try {
+    Invoke-Aws cloudformation deploy `
+        --stack-name $StackName `
+        --template-file (Join-Path $PSScriptRoot 'template.yaml') `
+        --capabilities CAPABILITY_IAM `
+        --no-fail-on-empty-changeset `
+        --tags project=$StackName `
+        --parameter-overrides @overrides
+} finally {
+    # CloudFormation only deploys the API stage when the stack is first created; this
+    # publishes later changes to routes and error responses too.
+    $outputs = Get-StackOutputs
+    if ($outputs.ApiId) {
+        Invoke-Aws apigateway create-deployment --rest-api-id $outputs.ApiId --stage-name $outputs.StageName --description "deploy.ps1 $codeKey" | Out-Null
+    }
+}
 Write-Host "API: $($outputs.ApiUrl)"
