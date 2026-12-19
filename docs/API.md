@@ -191,7 +191,9 @@ fal's safety checker is on, so an image it flags may come back blank.
   `GET`, `POST` and `OPTIONS`, and browsers may keep it for two hours.
 - **The image link.** `X-Image-Url` is exposed to scripts, so a page can read it as well as the image.
 - **Polling.** The stage allows 20 requests a second with bursts of 40, polls included, and answers `429` above
-  that; every few seconds is plenty.
+  that; every few seconds is plenty. API Gateway's own replies (`429` for the throttle, `403` for a missing key,
+  a `5xx` if the Lambda's copy limit is ever reached) carry `{"message": ...}`, not `{"error": ...}`; a page
+  should wait a moment and retry them.
 - **The key.** The API is open by default. When the owner deploys it with an API key, every call must send
   `x-api-key: <key>` or API Gateway answers `403` with `{"message": "Forbidden"}`; the owner gives the key to
   students.

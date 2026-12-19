@@ -66,9 +66,9 @@ When `styles.json` or the fal key changes, also update the local `.env` and the 
 
 ### API Gateway logs role
 
-The stage's access log needs the account's API Gateway CloudWatch Logs role, set once per account and region:
-create an IAM role with the managed policy `AmazonAPIGatewayPushToCloudWatchLogs` (trusted by
-`apigateway.amazonaws.com`) and run `aws apigateway update-account --region ap-south-1 --patch-operations op=replace,path=/cloudwatchRoleArn,value=<role arn>`.
+The stack creates the IAM role the access log needs and sets it as the account's API Gateway CloudWatch Logs
+role, an account-wide setting for the region. If the account already uses another role for this, deploy with
+`./deploy.ps1 -NoAccessLogs` to leave it alone.
 
 ## What is in the repository
 

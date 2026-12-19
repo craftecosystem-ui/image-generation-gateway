@@ -39,7 +39,7 @@ Parameters:
     MinValue: 1
   FunctionConcurrency:
     Type: Number
-    Default: 20
+    Default: 100
     MinValue: 1
     Description: Most copies of the Lambda that run at once, so a flood cannot take the account's quota.
   EnableAccessLogs:
@@ -48,7 +48,7 @@ Parameters:
     AllowedValues:
       - "true"
       - "false"
-    Description: Needs the account's API Gateway CloudWatch Logs role to be set once (see docs/SETUP.md).
+    Description: The stack sets the account's API Gateway CloudWatch Logs role, an account-wide setting; use false to leave it alone.
 
 Conditions:
   KeyRequired: !Equals [!Ref RequireApiKey, "true"]
@@ -278,9 +278,30 @@ Resources:
     Properties:
       RestApiId: !Ref Api
 
+  ApiLogsRole:
+    Type: AWS::IAM::Role
+    Condition: LogAccess
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: apigateway.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonAPIGatewayPushToCloudWatchLogs
+
+  ApiAccount:
+    Type: AWS::ApiGateway::Account
+    Condition: LogAccess
+    Properties:
+      CloudWatchRoleArn: !GetAtt ApiLogsRole.Arn
+
   AccessLogGroup:
     Type: AWS::Logs::LogGroup
     Condition: LogAccess
+    DependsOn: ApiAccount
     Properties:
       LogGroupName: /aws/apigateway/indian-painting-gateway
       RetentionInDays: 30
@@ -305,13 +326,9 @@ Resources:
   ClientKey:
     Type: AWS::ApiGateway::ApiKey
     Condition: KeyRequired
-    DependsOn: Stage
     Properties:
       Name: indian-painting-gateway-students
       Enabled: true
-      StageKeys:
-        - RestApiId: !Ref Api
-          StageName: !Ref StageName
 
   ClientPlan:
     Type: AWS::ApiGateway::UsagePlan

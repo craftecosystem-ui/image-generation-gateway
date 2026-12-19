@@ -84,8 +84,8 @@ When `styles.json` or the fal key changes, also update the local `.env` and the 
 |---|---|---|
 | Images a day | 1,000 by default; the count resets at midnight IST | `-ImagesPerDay`, the stack parameter `ImagesPerDay` |
 | Lambda calls at once | 1,000 in the account, raised by AWS on 21 November 2026 | the Lambda concurrency quota for ap-south-1 |
-| Requests a second | 20 steady with bursts of 40, polls included; over it API Gateway answers `429` | stack parameters `RequestsPerSecond`, `RequestBurst` |
-| Lambda copies at once | 20, so a flood cannot use the account's 1,000 | stack parameter `FunctionConcurrency` |
+| Requests a second | 20 steady with bursts of 40, polls included; over it API Gateway answers `429` with a `{"message": ...}` body, not `{"error": ...}` | stack parameters `RequestsPerSecond`, `RequestBurst` |
+| Lambda copies at once | 100, above what the stage's rate and burst let through at once, so API Gateway throttles first and a flood cannot use the account's 1,000 | stack parameter `FunctionConcurrency` |
 | One call | 28 s for the Lambda, because API Gateway gives up after 29 s; 10 s for each call to fal, 15 s for the image download | `template.yaml`, `gateway/fal_queue.py` |
 | One reply | Lambda's 6 MB, which is why images above one megapixel come back as JPEG | `gateway/generation.py` |
 
@@ -97,8 +97,8 @@ Each day's counter expires a week after its last count, and DynamoDB then delete
 
 API Gateway writes one JSON line per request (time, caller address, method, path, status, latency) to the
 log group `/aws/apigateway/indian-painting-gateway`, kept 30 days, so a drained daily limit can be traced to
-an address. It needs the account's API Gateway CloudWatch Logs role set once
-([how](SETUP.md#api-gateway-logs-role)); deploy with `./deploy.ps1 -NoAccessLogs` if it is not.
+an address. The stack sets the account's API Gateway CloudWatch Logs role for it
+([details](SETUP.md#api-gateway-logs-role)); deploy with `./deploy.ps1 -NoAccessLogs` to leave that account setting alone.
 
 Both routes are open by default. `./deploy.ps1 -RequireApiKey` makes both need an `x-api-key` header from the
 stack's usage plan. Read the key with

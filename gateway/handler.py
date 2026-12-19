@@ -4,7 +4,7 @@
     GET  /result/{call_id}  202 {"status": "processing"} until done, then the image itself
 
 Same routes and replies as the Modal app this replaces, so pages only change the base URL.
-Like that app, the API is open (no key); the daily image limit caps spending.
+The API is open by default (an API key can be required at deploy time); API Gateway throttles requests and the daily image limit caps spending.
 """
 
 import base64
