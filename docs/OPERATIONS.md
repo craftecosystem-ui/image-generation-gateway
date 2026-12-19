@@ -98,13 +98,13 @@ Each day's counter expires a week after its last count, and DynamoDB then delete
 API Gateway writes one JSON line per request (time, caller address, method, path, status, latency) to the
 log group `/aws/apigateway/indian-painting-gateway`, kept 30 days, so a drained daily limit can be traced to
 an address. The stack sets the account's API Gateway CloudWatch Logs role for it
-([details](SETUP.md#api-gateway-logs-role)); deploy with `./deploy.ps1 -NoAccessLogs` to leave that account setting alone.
+([details](SETUP.md#api-gateway-logs-role)); deploy with `./deploy.ps1 -AccessLogs false` to leave that account setting alone. The setting stays until you change it: a plain `./deploy.ps1` keeps the last value.
 
-Both routes are open by default. `./deploy.ps1 -RequireApiKey` makes both need an `x-api-key` header from the
+Both routes are open by default. `./deploy.ps1 -RequireApiKey true` makes both need an `x-api-key` header from the
 stack's usage plan. Read the key with
 `aws apigateway get-api-key --api-key <ApiKeyId from the stack outputs> --include-value --region ap-south-1`
 and give it to the students; the API Gateway reply to a call without it is `403`. Calls from a page then
-carry the key in its source, so it limits who finds the API, not who reads the page.
+carry the key in its source, so it limits who finds the API, not who reads the page. The setting stays until you change it, so a plain `./deploy.ps1` keeps the key on; `./deploy.ps1 -RequireApiKey false` turns it off and deletes the key, and turning it on again makes a new one.
 
 To check the concurrency quota:
 

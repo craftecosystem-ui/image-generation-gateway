@@ -52,6 +52,7 @@ Parameters:
 
 Conditions:
   KeyRequired: !Equals [!Ref RequireApiKey, "true"]
+  KeyOff: !Not [!Condition KeyRequired]
   LogAccess: !Equals [!Ref EnableAccessLogs, "true"]
 
 Resources:
@@ -266,8 +267,22 @@ Resources:
         gatewayresponse.header.Access-Control-Allow-Origin: "'*'"
         gatewayresponse.header.Access-Control-Allow-Headers: "'Content-Type,x-api-key'"
 
-  Deployment:
+  OpenDeployment:
     Type: AWS::ApiGateway::Deployment
+    Condition: KeyOff
+    DependsOn:
+      - StartMethod
+      - ResultMethod
+      - StartPreflight
+      - ResultPreflight
+      - ClientErrors
+      - ServerErrors
+    Properties:
+      RestApiId: !Ref Api
+
+  KeyedDeployment:
+    Type: AWS::ApiGateway::Deployment
+    Condition: KeyRequired
     DependsOn:
       - StartMethod
       - ResultMethod
@@ -281,6 +296,8 @@ Resources:
   ApiLogsRole:
     Type: AWS::IAM::Role
     Condition: LogAccess
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
@@ -295,6 +312,7 @@ Resources:
   ApiAccount:
     Type: AWS::ApiGateway::Account
     Condition: LogAccess
+    DependsOn: Api
     Properties:
       CloudWatchRoleArn: !GetAtt ApiLogsRole.Arn
 
@@ -310,7 +328,7 @@ Resources:
     Type: AWS::ApiGateway::Stage
     Properties:
       RestApiId: !Ref Api
-      DeploymentId: !Ref Deployment
+      DeploymentId: !If [KeyRequired, !Ref KeyedDeployment, !Ref OpenDeployment]
       StageName: !Ref StageName
       MethodSettings:
         - ResourcePath: "/*"

@@ -68,7 +68,7 @@ When `styles.json` or the fal key changes, also update the local `.env` and the 
 
 The stack creates the IAM role the access log needs and sets it as the account's API Gateway CloudWatch Logs
 role, an account-wide setting for the region. If the account already uses another role for this, deploy with
-`./deploy.ps1 -NoAccessLogs` to leave it alone.
+`./deploy.ps1 -AccessLogs false` to leave it alone. The role is kept when logs are turned off or the stack is deleted, because the account setting names it.
 
 ## What is in the repository
 
