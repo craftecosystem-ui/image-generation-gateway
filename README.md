@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Styles-Kangra_·_Mughal-1E1B2E?style=for-the-badge&labelColor=762CB1" alt="Styles: Kangra and Mughal">
   <img src="https://img.shields.io/badge/Model-FLUX.1--dev_on_fal.ai-1E1B2E?style=for-the-badge&labelColor=762CB1" alt="Model: FLUX.1-dev on fal.ai">
   <img src="https://img.shields.io/badge/AWS-API_Gateway_+_Lambda-1E1B2E?style=for-the-badge&labelColor=762CB1" alt="AWS: API Gateway and Lambda">
-  <img src="https://img.shields.io/badge/Code-Python_3.13-1E1B2E?style=for-the-badge&labelColor=762CB1" alt="Code: Python 3.13">
+  <img src="https://img.shields.io/badge/Code-Python_3.15-1E1B2E?style=for-the-badge&labelColor=762CB1" alt="Code: Python 3.15">
   <img src="https://img.shields.io/badge/Region-ap--south--1-1E1B2E?style=for-the-badge&labelColor=762CB1" alt="Region: ap-south-1, Mumbai">
   <a href="https://github.com/craftecosystem-ui/image-generation-gateway/actions/workflows/readme-check.yml"><img src="https://github.com/craftecosystem-ui/image-generation-gateway/actions/workflows/readme-check.yml/badge.svg?branch=main" alt="README check status"></a>
 </p>
@@ -79,7 +79,7 @@ flowchart LR
   page["Student's<br/>web page"]
   subgraph aws["AWS · ap-south-1"]
     api["API Gateway<br/>stage v1"]
-    fn["Lambda<br/>Python 3.13"]
+    fn["Lambda<br/>Python 3.15"]
     counter[("DynamoDB<br/>images today")]
     secret[("Secrets Manager<br/>fal key")]
   end
@@ -164,7 +164,7 @@ error are in [docs/API.md](docs/API.md).
 |---|---|
 | Model | FLUX.1-dev with the Kangra and Mughal LoRAs, run by fal.ai's `fal-ai/flux-lora` through its queue API |
 | API | API Gateway REST API, regional, stage `v1`, Lambda proxy integration, CORS preflights answered by mock integrations |
-| Code | Python 3.13 on Lambda (arm64, 256 MB, 28 s timeout); the standard library's `urllib` for fal, and `boto3` from the Lambda runtime |
+| Code | Python 3.15 on Lambda (arm64, 256 MB, 28 s timeout); the standard library's `urllib` for fal, and `boto3` from the Lambda runtime |
 | State | DynamoDB on demand for the daily counter, Secrets Manager for the fal key, CloudWatch logs kept 30 days |
 | Deploy | CloudFormation (`template.yaml`), `deploy.ps1` and `stack.ps1` in Windows PowerShell with the AWS CLI v2, packages in S3 |
 

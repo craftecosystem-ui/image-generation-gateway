@@ -109,7 +109,7 @@ Resources:
     Properties:
       FunctionName: indian-painting-gateway
       Description: Starts FLUX LoRA jobs on fal.ai and returns their images.
-      Runtime: python3.13
+      Runtime: python3.15
       Architectures:
         - arm64
       Handler: gateway.handler.handler

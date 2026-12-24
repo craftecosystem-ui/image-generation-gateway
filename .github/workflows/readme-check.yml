@@ -31,15 +31,15 @@ jobs:
     timeout-minutes: 40
     env:
       MERMAID_CLI_VERSION: "12.2.0"
-      MERMAID_VERSION: "12.2.0"
-      PLAYWRIGHT_VERSION: "1.64.1"
-      PUPPETEER_VERSION: "25.16.0"
+      MERMAID_VERSION: "12.4.1"
+      PLAYWRIGHT_VERSION: "1.66.1"
+      PUPPETEER_VERSION: "26.3.0"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
 

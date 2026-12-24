@@ -4,7 +4,7 @@
     "name": "Indian Painting Gateway",
     "titleWrap": 18,
     "tagline": "Paint any prompt as a Kangra or Mughal miniature: two FLUX.1-dev LoRAs on fal.ai behind one open API on AWS in Mumbai, with a daily image limit.",
-    "chips": ["FLUX.1-dev LoRAs", "fal.ai", "API Gateway + Lambda", "Python 3.13", "DynamoDB"],
+    "chips": ["FLUX.1-dev LoRAs", "fal.ai", "API Gateway + Lambda", "Python 3.15", "DynamoDB"],
     "motifCaption": "kangra · mughal · flux",
     "label": "Indian Painting Gateway: paint any prompt as a Kangra or Mughal miniature through one open API, with two FLUX.1-dev LoRAs on fal.ai"
   },
