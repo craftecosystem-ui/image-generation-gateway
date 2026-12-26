@@ -12,7 +12,7 @@ run it is in [OPERATIONS.md](OPERATIONS.md).
 |---|---|
 | [Why fal and not a GPU on AWS](#why-fal-and-not-a-gpu-on-aws) | quota and cost |
 | [Why the API adds the style phrase](#why-the-api-adds-the-style-phrase) | the fixed-seed comparisons |
-| [Why there is no key](#why-there-is-no-key) | the owner's decision, and what caps spending |
+| [Why there is no key](#why-there-is-no-key) | one trusted user, and what caps spending |
 | [Smaller choices](#smaller-choices) | image bytes, faster inference, sizes, caching, counting, CORS |
 | [Known gaps](#known-gaps) | tests, and the LoRA addresses |
 
@@ -46,11 +46,12 @@ So the phrase is what switches each LoRA on, and the API adds it when a prompt l
 
 ## Why there is no key
 
-The API serves one trusted student, and the Modal app it replaces was open too (the owner's decision,
+The API serves one trusted student, and the Modal app it replaces was open too (decided on
 20 November 2026). Anyone who finds the URL can use it, so the daily image limit in DynamoDB is what caps
 spending. API Gateway quotas would count requests, every poll included, not images, which is why the limit
-lives in the Lambda. The stage limits requests to 20 a second with bursts of 40, and the Lambda to 100 copies at once, so a flood of
-polls cannot take the account's quota. An API key can be required (`./deploy.ps1 -RequireApiKey true`).
+lives in the Lambda. The stage limits requests to 20 a second with bursts of 40, and the Lambda to 100
+copies at once, so a flood of polls cannot take the account's quota. An API key can be required
+([how](OPERATIONS.md#access-log-and-api-key)).
 
 ## Smaller choices
 
@@ -73,7 +74,8 @@ polls cannot take the account's quota. An API key can be required (`./deploy.ps1
 
 - **No unit tests.** The live API was checked end to end on 20 November 2026: the cross-origin preflight, a
   bad style, a missing prompt, invalid JSON, out-of-range steps, a malformed and an unknown `call_id`, and
-  real images in both styles.
+  real images in both styles. On 26 December 2026, with the Lambda on Python 3.15, the preflight, a missing
+  prompt and an unknown `call_id` answered as described.
 - **The LoRA addresses are unlisted, not private.** Anyone holding one can download the weights. They appear
   only in `gateway/styles.json`, the Lambda package, `.env` and the GitHub secrets, and the gateway's code
   never puts them in a reply; a `500` or `502` passes on fal's error text as fal wrote it.
