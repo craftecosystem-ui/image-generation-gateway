@@ -111,13 +111,14 @@ badge URL and sit last.
 ```html
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=nextjs,react,ts,tailwind,py,fastapi,postgres,prisma,kotlin,androidstudio,aws,terraform,docker,githubactions,vercel&theme=dark&perline=15">
-    <img src="https://skillicons.dev/icons?i=nextjs,react,ts,tailwind,py,fastapi,postgres,prisma,kotlin,androidstudio,aws,terraform,docker,githubactions,vercel&theme=light&perline=15" alt="Next.js, React, TypeScript, Tailwind, Python, FastAPI, Postgres, Prisma, Kotlin, Android, AWS, Terraform, Docker, GitHub Actions, Vercel">
+    <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=nextjs%2Creact%2Cts%2Ctailwind%2Cpy%2Cfastapi%2Cpostgres%2Cprisma%2Ckotlin%2Candroidstudio%2Caws%2Cterraform%2Cdocker%2Cgithubactions%2Cvercel&theme=dark&perline=15">
+    <img src="https://skillicons.dev/icons?i=nextjs%2Creact%2Cts%2Ctailwind%2Cpy%2Cfastapi%2Cpostgres%2Cprisma%2Ckotlin%2Candroidstudio%2Caws%2Cterraform%2Cdocker%2Cgithubactions%2Cvercel&theme=light&perline=15" alt="Next.js, React, TypeScript, Tailwind, Python, FastAPI, Postgres, Prisma, Kotlin, Android, AWS, Terraform, Docker, GitHub Actions, Vercel">
   </picture>
 </p>
 ```
 
-One row. Only what the repo really runs.
+One row. Only what the repo really runs. Write `%2C` between the icons: a `srcset` ends its address at a comma,
+so in dark mode github.com would show the first icon only.
 
 ## 3. Tokens
 
@@ -231,7 +232,8 @@ Rules:
 - Use `classDef accent fill:#762CB1,stroke:#5F1C93,color:#FFFFFF` for the one node the reader should
   find first, and `classDef gold fill:#FAEECD,stroke:#CD9200,color:#1E1B2E` for external systems.
 - Group with `subgraph`; at most three levels.
-- Flowcharts read left to right (`LR`) when they have stages, top down (`TD`) when they have layers.
+- Flowcharts run from top to bottom (`TB`). `LR` is for short ones of two or three columns: github.com lays
+  its zoom buttons over the lower right corner, and in a wide, low diagram they cover the last box.
 - No HTML entities such as `&lt;` or `&quot;`: GitHub decodes them before mermaid reads the block, so a
   quote ends the label and `<` starts a tag. Write mermaid's own codes, `#lt;`, `#gt;`, `#quot;`, `#amp;`.
 - No `;` in a label outside a quoted string: it ends the statement and the rest becomes stray nodes.
