@@ -60,6 +60,7 @@ None of the prompts names a style; the API added it
 | The style phrase | `styled_prompt` in `gateway/generation.py` | [Design notes](docs/DESIGN.md#why-the-api-adds-the-style-phrase) |
 | The daily image limit | `gateway/daily_limit.py`, `ImagesPerDay` in `template.yaml` | [Operations](docs/OPERATIONS.md#limits) |
 | fal's queue | `gateway/fal_queue.py` | [Design notes](docs/DESIGN.md#why-fal-and-not-a-gpu-on-aws) |
+| The request rate, the access log and the optional key | `Stage` and `ClientKey` in `template.yaml` | [Operations](docs/OPERATIONS.md#access-log-and-api-key) |
 | Packaging and deployment | `deploy.ps1`, `stack.ps1`, `template.yaml` | [Operations](docs/OPERATIONS.md#deploying-a-change) |
 
 ## <img src="docs/readme-kit/assets/icons/workflow.svg" width="32" align="top" alt="">&nbsp; How it works
@@ -75,7 +76,7 @@ FLUX.1-dev on its own GPUs and bills per image.
 
 ```mermaid
 %%{init: {"theme":"base","fontFamily":"Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif","themeVariables":{"fontSize":"15px","primaryColor":"#F2E9FE","primaryTextColor":"#1E1B2E","primaryBorderColor":"#9148D2","secondaryColor":"#FAEECD","secondaryTextColor":"#1E1B2E","secondaryBorderColor":"#CD9200","tertiaryColor":"#F3F1FA","tertiaryTextColor":"#1E1B2E","tertiaryBorderColor":"#A7A3BC","mainBkg":"#F2E9FE","nodeBorder":"#9148D2","nodeTextColor":"#1E1B2E","lineColor":"#AA69E9","textColor":"#857F9E","edgeLabelBackground":"#F9F5FF","clusterBkg":"#F9F5FF","clusterBorder":"#D6B6FB","titleColor":"#762CB1","noteBkgColor":"#FAEECD","noteTextColor":"#1E1B2E","noteBorderColor":"#CD9200","actorBkg":"#F2E9FE","actorBorder":"#9148D2","actorTextColor":"#1E1B2E","actorLineColor":"#AA69E9","signalColor":"#AA69E9","signalTextColor":"#857F9E","labelBoxBkgColor":"#F2E9FE","labelBoxBorderColor":"#9148D2","labelTextColor":"#1E1B2E","loopTextColor":"#857F9E","activationBkgColor":"#E7D5FE","activationBorderColor":"#9148D2","sequenceNumberColor":"#FFFFFF","transitionColor":"#AA69E9","transitionLabelColor":"#857F9E","stateLabelColor":"#1E1B2E","stateBkg":"#F2E9FE","compositeBackground":"#F9F5FF","compositeTitleBackground":"#F2E9FE","attributeBackgroundColorOdd":"#FFFFFF","attributeBackgroundColorEven":"#F9F5FF","relationColor":"#AA69E9","relationLabelBackground":"#F9F5FF","relationLabelColor":"#1E1B2E"}}}%%
-flowchart LR
+flowchart TB
   page["Student's<br/>web page"]
   subgraph aws["AWS · ap-south-1"]
     api["API Gateway<br/>stage v1"]
@@ -102,8 +103,9 @@ flowchart LR
 
 ## <img src="docs/readme-kit/assets/icons/code.svg" width="32" align="top" alt="">&nbsp; Use the API
 
-The API is open by default: no key, and calls from any origin are allowed, within 20 requests a second. If the
-owner deploys it with an API key, send it as the `x-api-key` header ([details](docs/API.md#calling-from-a-web-page)). Its base URL:
+The API is open by default: no key, and calls from any origin are allowed, within 20 requests a second in all.
+If it is ever deployed with an API key, send the key as the `x-api-key` header
+([details](docs/API.md#calling-from-a-web-page)). Its base URL:
 
 ```text
 https://n5pz0b1to2.execute-api.ap-south-1.amazonaws.com/v1
@@ -155,17 +157,17 @@ error are in [docs/API.md](docs/API.md).
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=py,aws,powershell&theme=dark&perline=3">
-    <img src="https://skillicons.dev/icons?i=py,aws,powershell&theme=light&perline=3" alt="Python, AWS, PowerShell">
+    <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=py%2Caws%2Cpowershell&theme=dark&perline=3">
+    <img src="https://skillicons.dev/icons?i=py%2Caws%2Cpowershell&theme=light&perline=3" alt="Python, AWS, PowerShell">
   </picture>
 </p>
 
 | Layer | Stack |
 |---|---|
 | Model | FLUX.1-dev with the Kangra and Mughal LoRAs, run by fal.ai's `fal-ai/flux-lora` through its queue API |
-| API | API Gateway REST API, regional, stage `v1`, Lambda proxy integration, CORS preflights answered by mock integrations |
-| Code | Python 3.15 on Lambda (arm64, 256 MB, 28 s timeout); the standard library's `urllib` for fal, and `boto3` from the Lambda runtime |
-| State | DynamoDB on demand for the daily counter, Secrets Manager for the fal key, CloudWatch logs kept 30 days |
+| API | API Gateway REST API, regional, stage `v1`, Lambda proxy integration, CORS preflights answered by mock integrations, 20 requests a second with bursts of 40 |
+| Code | Python 3.15 on Lambda (arm64, 256 MB, 28 s timeout, at most 100 copies at once); the standard library's `urllib` for fal, and `boto3` from the Lambda runtime |
+| State | DynamoDB on demand for the daily counter, Secrets Manager for the fal key, CloudWatch for the Lambda's log and the access log, both kept 30 days |
 | Deploy | CloudFormation (`template.yaml`), `deploy.ps1` and `stack.ps1` in Windows PowerShell with the AWS CLI v2, packages in S3 |
 
 ## <img src="docs/readme-kit/assets/icons/rocket.svg" width="32" align="top" alt="">&nbsp; Quick start
@@ -212,13 +214,14 @@ and taking it down are in [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme-kit/assets/timeline-dark.svg">
-  <img src="docs/readme-kit/assets/timeline-light.svg" width="100%" alt="The gateway so far: first paintings and an open API on 20 November, 1,000 Lambda calls at once and these docs on 21 November">
+  <img src="docs/readme-kit/assets/timeline-light.svg" width="100%" alt="The gateway so far: first paintings and an open API on 20 November, the docs on 21 November, a request rate, access log and optional key on 20 December, Python 3.15 on 24 December">
 </picture>
 
 The API is live at the base URL above, in the CloudFormation stack `indian-painting-gateway` in ap-south-1,
-and serves one trusted student's pages. It allows 1,000 images a day, and since AWS raised the account's quota
-on 21 November 2026 the Lambda can run 1,000 calls at once. There are no unit tests; the live API was
-checked end to end on 20 November 2026 ([known gaps](docs/DESIGN.md#known-gaps)).
+and serves one trusted student's pages. It allows 1,000 images a day and
+20 requests a second, runs at most 100 copies of the Lambda at once, keeps an access log and asks for no key.
+Since 24 December 2026 the Lambda runs on Python 3.15. There are no unit tests; the live API was checked end to
+end on 20 November 2026 ([known gaps](docs/DESIGN.md#known-gaps)).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme-kit/assets/footer-dark.svg">

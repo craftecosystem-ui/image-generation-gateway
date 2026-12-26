@@ -40,12 +40,13 @@
     ]
   },
   "timeline": {
-    "label": "The gateway so far: first paintings and an open API on 20 November, 1,000 Lambda calls at once and these docs on 21 November",
+    "label": "The gateway so far: first paintings and an open API on 20 November, the docs on 21 November, a request rate, access log and optional key on 20 December, Python 3.15 on 24 December",
     "items": [
       { "date": "20 Nov", "title": "First paintings", "sub": "Kangra and Mughal on fal.ai" },
       { "date": "20 Nov", "title": "Open API", "sub": "No keys, one daily image limit" },
-      { "date": "21 Nov", "title": "1,000 at once", "sub": "Lambda concurrency raised" },
-      { "date": "21 Nov", "title": "Docs", "sub": "README kit, reference in docs/", "now": true }
+      { "date": "21 Nov", "title": "Docs", "sub": "README kit, reference in docs/" },
+      { "date": "20 Dec", "title": "Safer when open", "sub": "Rate, access log, optional key" },
+      { "date": "24 Dec", "title": "Python 3.15", "sub": "The Lambda's new runtime", "now": true }
     ]
   },
   "divider": { "label": "Section divider" },
