@@ -62,13 +62,14 @@ It creates the artifacts bucket on its first run, deploys the CloudFormation sta
 What each run does is drawn in [OPERATIONS.md](OPERATIONS.md#deploying-a-change).
 
 When `styles.json` or the fal key changes, also update the local `.env` and the GitHub secrets
-(`gh secret set STYLES_JSON < gateway/styles.json`, `gh secret set FAL_KEY`).
+(`Get-Content -Raw gateway/styles.json | gh secret set STYLES_JSON`, `gh secret set FAL_KEY`).
 
 ### API Gateway logs role
 
 The stack creates the IAM role the access log needs and sets it as the account's API Gateway CloudWatch Logs
-role, an account-wide setting for the region. If the account already uses another role for this, deploy with
-`./deploy.ps1 -AccessLogs false` to leave it alone. The role is kept when logs are turned off or the stack is deleted, because the account setting names it.
+role, an account-wide setting for the region. If the account already uses another role for this, make the
+first deploy with `./deploy.ps1 -AccessLogs false` to leave it alone. The role is kept when logs are turned off
+or the stack is deleted, because the account setting names it.
 
 ## What is in the repository
 
@@ -81,7 +82,7 @@ role, an account-wide setting for the region. If the account already uses anothe
 | `gateway/settings.py` | Reads the Lambda environment and `styles.json` |
 | `gateway/styles.json` | Each style's LoRA address and phrase (not in git) |
 | `styles.example.json` | The shape of `styles.json` |
-| `template.yaml` | The CloudFormation stack |
+| `template.yaml` | The CloudFormation stack: every AWS resource except the secret and the artifacts bucket |
 | `deploy.ps1`, `stack.ps1` | Packaging and deployment; `stack.ps1` names the region and the stack |
 | `.env` | Local copies of the secrets: fal key, styles, gateway URL (not in git) |
 | `docs/images/` | The paintings in the README and the comparisons in [DESIGN.md](DESIGN.md) |

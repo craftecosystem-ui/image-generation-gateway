@@ -174,29 +174,31 @@ Errors from the gateway's own code are JSON with an `error` field.
 |---|---|
 | `400` | The body is not valid JSON, a field is missing or out of range, or the `call_id` is not one this API gave out. `error` says which. |
 | `404` | fal has no job with this `call_id`, or its result has expired. Start a new painting. |
-| `429` | Today's images have been used (1,000 by default). The count resets at midnight IST. |
+| `403` | From API Gateway: the route does not exist, or the API asks for a key and the call has none. |
+| `429` | With `error`: today's images have been used (1,000 by default), and the count resets at midnight IST. With `message`: too many requests in this second; wait a moment and try again. |
 | `500` | The painting failed, or fal or the finished image could not be reached; `error` gives the reason, in fal's words where fal gave one, beside `"status": "failed"`. |
 | `502` | fal refused to start the job, for example when the fal balance has run out, or could not be reached; `error` gives the reason. The image is not counted. |
 
-A reply with only a `message` field comes from API Gateway itself, not from the gateway's code: most often the
-code crashed or ran out of time. `aws logs tail` shows why ([day to day](OPERATIONS.md#day-to-day)), and a
-retry usually works.
+A reply with only a `message` field comes from API Gateway itself, not from the gateway's code. A `403` or a
+`429` is explained above; with a `5xx` the code crashed or ran out of time. `aws logs tail` shows why
+([day to day](OPERATIONS.md#day-to-day)), and a retry usually works.
 
 fal's safety checker is on, so an image it flags may come back blank.
 
 ## Calling from a web page
 
 - **Any origin.** Every reply carries `Access-Control-Allow-Origin: *`, including the errors API Gateway
-  raises itself, so a page always sees the real status and message. The preflight allows `Content-Type` with
+  raises itself, so a page always sees the real status and message. The preflight allows `Content-Type` and
+  `x-api-key` with
   `GET`, `POST` and `OPTIONS`, and browsers may keep it for two hours.
 - **The image link.** `X-Image-Url` is exposed to scripts, so a page can read it as well as the image.
 - **Polling.** The stage allows 20 requests a second with bursts of 40, polls included, and answers `429` above
   that; every few seconds is plenty. API Gateway's own replies (`429` for the throttle, `403` for a missing key,
-  a `5xx` if the Lambda's copy limit is ever reached) carry `{"message": ...}`, not `{"error": ...}`; a page
-  should wait a moment and retry them.
-- **The key.** The API is open by default. When the owner deploys it with an API key, every call must send
-  `x-api-key: <key>` or API Gateway answers `403` with `{"message": "Forbidden"}`; the owner gives the key to
-  students.
+  a `5xx` if the Lambda's copy limit is ever reached) carry `{"message": ...}`, not `{"error": ...}`. After a
+  `429` or a `5xx` a page should wait a moment and try again; a `403` stays until the call has the key.
+- **The key.** The API is open by default. When it is deployed with an API key, every call must send
+  `x-api-key: <key>` or API Gateway answers `403` with `{"message": "Forbidden"}`
+  ([how to turn it on](OPERATIONS.md#access-log-and-api-key)).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="readme-kit/assets/footer-dark.svg">
