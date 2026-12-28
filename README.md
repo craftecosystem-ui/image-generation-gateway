@@ -190,7 +190,7 @@ To deploy it from a fresh clone, in Windows PowerShell with the AWS CLI v2 signe
    ./deploy.ps1
    ```
 
-Then call it as in [Use the API](#use-the-api) above. Changing the limit, reading the logs, rotating the fal key
+Then call it as in [Use the API](#-use-the-api) above. Changing the limit, reading the logs, rotating the fal key
 and taking it down are in [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 <picture>
